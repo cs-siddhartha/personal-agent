@@ -32,3 +32,16 @@ npm run tauri build # Build the native app and installer
 `src/` contains the UI. `src-tauri/` contains the Rust entry point, window
 configuration, and desktop permissions. The Python backend remains in the parent
 directory and runs separately using its existing commands.
+
+## Desktop dictation
+
+Download `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz` from the
+[TinyASR model files](https://huggingface.co/TelegramMessenger/TinyASR/tree/main/models)
+and decompress them into `models/` in the app's data directory. On macOS, the
+full directory is `~/Library/Application Support/com.personalagent.desktop/models/`.
+The app expects the filenames `en-ru-uk.tzf` and `silero_vad.onnx`.
+
+Launch the native desktop app and click the microphone next to Send. Allow mic
+access when prompted, speak in English, then click Stop. After 60 seconds,
+recording stops automatically. TinyASR runs locally and adds the transcript to
+your editable draft.

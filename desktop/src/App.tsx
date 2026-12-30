@@ -1,4 +1,6 @@
-import { ArrowUp, MessageSquare, Sparkles } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
+import { ArrowUp, MessageSquare, Mic, Sparkles, Square } from "lucide-react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,11 +13,41 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useDictation } from "@/lib/dictation";
 
 import "./App.css";
 
+// Keeps the microphone action and visual state together as recording starts and stops.
+function DictationButton({ phase, toggle }: Pick<ReturnType<typeof useDictation>, "phase" | "toggle">) {
+  const recording = phase === "recording";
+  return (
+    <Button
+      type="button"
+      size="icon-lg"
+      variant={recording ? "destructive" : "outline"}
+      disabled={phase === "starting" || phase === "transcribing"}
+      aria-label={recording ? "Stop dictation" : "Start dictation"}
+      onClick={toggle}
+    >
+      {recording ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
+    </Button>
+  );
+}
+
 // Provides the chat shell while the agent connection is added separately.
 function App() {
+  const [draft, setDraft] = useState("");
+  const dictation = useDictation((text) => {
+    setDraft((current) => current && !/\s$/.test(current) ? `${current} ${text}` : current + text);
+  });
+  const nativeApp = isTauri();
+  const dictationStatus = {
+    idle: dictation.notice,
+    starting: "Opening microphone…",
+    recording: "Recording…",
+    transcribing: "Transcribing…",
+  }[dictation.phase];
+
   return (
     <TooltipProvider>
       <main className="flex h-dvh min-h-80 flex-col bg-background text-foreground">
@@ -67,6 +99,8 @@ function App() {
               <Textarea
                 id="message"
                 name="message"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
                 placeholder="Message your agent…"
                 aria-describedby="connection-note"
                 className="max-h-48 min-h-24 resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:border-transparent focus-visible:ring-2 dark:bg-transparent"
@@ -76,10 +110,18 @@ function App() {
                   <Kbd>Shift</Kbd><span>+</span><Kbd>Enter</Kbd>
                   <span className="ml-1">for a new line</span>
                 </p>
-                <Button type="submit" size="icon-lg" disabled aria-label="Send message">
-                  <ArrowUp aria-hidden="true" />
-                </Button>
+                <div className="flex items-center gap-2">
+                  {nativeApp && <DictationButton phase={dictation.phase} toggle={dictation.toggle} />}
+                  <Button type="submit" size="icon-lg" disabled aria-label="Send message">
+                    <ArrowUp aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
+              {nativeApp && (
+                <p role="status" className="mt-2 px-2 text-xs text-muted-foreground empty:hidden">
+                  {dictationStatus}
+                </p>
+              )}
             </form>
             <p id="connection-note" role="status" className="mt-3 text-center text-xs leading-5 text-muted-foreground">
               Your agent isn’t connected yet. Sending will be available once it’s connected.
