@@ -1,7 +1,7 @@
 # Personal Agent desktop
 
-A minimal Tauri 2 shell with React, TypeScript, and Vite. It currently shows a
-welcome screen; it does not start or connect to the Python agent.
+A Tauri 2 chat client for the local Python agent, built with React, TypeScript,
+and Vite.
 
 ## Prerequisites
 
@@ -12,15 +12,21 @@ welcome screen; it does not start or connect to the Python agent.
 
 ## Development
 
-From this directory:
+From the repository root, run `uv sync --locked` and set `OPENAI_API_KEY` in the
+project's `.env` file. Then run the desktop app from this directory:
 
 ```sh
 npm ci
 npm run tauri dev
 ```
 
-For a browser-only preview (no Rust required), run `npm run dev` and open the
-local URL printed by Vite.
+Type or dictate a message, then press Enter or click Send. The app starts its
+Python worker on the first message and keeps conversation context until the
+worker exits. For a build that should use a different checkout, launch it with
+`PERSONAL_AGENT_ROOT` set to that checkout's absolute path.
+
+For a browser-only UI preview, run `npm run dev` and open the local URL printed
+by Vite. Sending messages requires the native desktop app.
 
 ## Build
 
@@ -30,8 +36,8 @@ npm run tauri build # Build the native app and installer
 ```
 
 `src/` contains the UI. `src-tauri/` contains the Rust entry point, window
-configuration, and desktop permissions. The Python backend remains in the parent
-directory and runs separately using its existing commands.
+configuration, and desktop permissions. The desktop worker uses the project's
+Python environment and runs independently of the terminal and Telegram sessions.
 
 ## Desktop dictation
 

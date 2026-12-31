@@ -16,7 +16,7 @@ class Agent:
         self.conversations: dict[str, list[dict]] = {}
 
     def _load_system_prompt(self) -> str:
-        # Build the system prompt from PROMPT.md (personality) and MEMORY.md (persistent memory)
+        # Read the personality and persistent memory for each turn.
         base_dir = os.path.dirname(__file__)
         prompt_path = os.path.join(base_dir, "PROMPT.md")
         memory_path = os.path.join(base_dir, "MEMORY.md")
@@ -42,63 +42,63 @@ class Agent:
     async def run_conversation(
         self, session_id: str, user_message: str, *, channel_id: str, user_id: str
     ) -> str:
+        """Record completed turns so a failed request can be retried cleanly."""
         history = self._get_history(session_id)
-        history.append({"role": "user", "content": user_message})
-
-        # Build the full message list: system prompt + conversation history
+        user_turn = {"role": "user", "content": user_message}
         messages = [
             {"role": "system", "content": self._load_system_prompt()},
             *history,
+            user_turn,
         ]
-
-        # Get tool schemas so the model knows what tools are available
         tools = [
             schema
             for schema in registry.get_schemas()
             if channel_id == "cli" or schema["function"]["name"] not in LOCAL_ONLY_TOOLS
         ]
-        allowed_tools = {schema["function"]["name"] for schema in tools}
-        max_iterations = 10
+        reply = await self._request_reply(messages, tools, channel_id, user_id)
+        history.append(user_turn)
+        if reply is None:
+            return "I hit my tool-call limit. Please try a simpler request."
+        history.append({"role": "assistant", "content": reply})
+        return reply
 
-        for _ in range(max_iterations):
+    async def _request_reply(
+        self, messages, tools, channel_id: str, user_id: str
+    ) -> str | None:
+        """Feed tool results back to the model until it replies or reaches the limit."""
+        for _ in range(10):
             response = await self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                tools=tools if tools else None,
+                tools=tools or None,
             )
-
             choice = response.choices[0]
+            if choice.finish_reason != "tool_calls":
+                return choice.message.content or ""
+            await self._feed_tool_results(
+                messages, choice.message, tools, channel_id, user_id
+            )
+        return None
 
-            if choice.finish_reason == "tool_calls":
-                # The model wants to call one or more tools
-                assistant_message = choice.message
-                messages.append(assistant_message.model_dump())
-
-                # Execute each tool call and feed results back
-                for tool_call in assistant_message.tool_calls:
-                    tool_name = tool_call.function.name
-                    if tool_name not in allowed_tools:
-                        result = f"Tool '{tool_name}' is unavailable in this channel."
-                    else:
-                        context = (
-                            {"channel_id": channel_id, "user_id": user_id}
-                            if tool_name == "schedule_task"
-                            else {}
-                        )
-                        result = await registry.dispatch(
-                            tool_name, tool_call.function.arguments, **context
-                        )
-                    messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": result,
-                        }
-                    )
+    async def _feed_tool_results(
+        self, messages, assistant_message, tools, channel_id, user_id
+    ):
+        """Run allowed tools and append their outputs to the turn."""
+        allowed_tools = {schema["function"]["name"] for schema in tools}
+        messages.append(assistant_message.model_dump())
+        for tool_call in assistant_message.tool_calls:
+            tool_name = tool_call.function.name
+            if tool_name not in allowed_tools:
+                result = f"Tool '{tool_name}' is unavailable in this channel."
             else:
-                # The model produced a final text response
-                assistant_content = choice.message.content or ""
-                history.append({"role": "assistant", "content": assistant_content})
-                return assistant_content
-
-        return "I hit my tool-call limit. Please try a simpler request."
+                context = (
+                    {"channel_id": channel_id, "user_id": user_id}
+                    if tool_name == "schedule_task"
+                    else {}
+                )
+                result = await registry.dispatch(
+                    tool_name, tool_call.function.arguments, **context
+                )
+            messages.append(
+                {"role": "tool", "tool_call_id": tool_call.id, "content": result}
+            )

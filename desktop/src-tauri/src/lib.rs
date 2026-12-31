@@ -1,3 +1,5 @@
+mod agent_bridge;
+
 use std::sync::Mutex;
 
 use tauri::{
@@ -64,8 +66,12 @@ async fn transcribe_dictation(app: AppHandle, request: Request<'_>) -> Result<St
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(agent_bridge::AgentBridge::default())
         .manage(DictationModel::default())
-        .invoke_handler(tauri::generate_handler![transcribe_dictation])
+        .invoke_handler(tauri::generate_handler![
+            agent_bridge::send_agent_message,
+            transcribe_dictation
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -14,6 +14,8 @@ OPENAI_API_KEY=your-openai-api-key
 
 Run `uv run --locked python main.py`. With only the OpenAI key configured, the agent runs in the terminal. Press Ctrl+C to exit.
 
+The [desktop app](desktop/README.md) also uses this Python environment and API key.
+
 ## Telegram
 
 To enable Telegram, add both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_OWNER_ID` to `.env`. Set `TELEGRAM_OWNER_ID` to your numeric Telegram user ID. The bot responds only in a private chat with that account. Shell commands and file writes are available from the terminal.
