@@ -1,4 +1,5 @@
 mod agent_bridge;
+mod reply_speech;
 
 use std::sync::Mutex;
 
@@ -68,8 +69,10 @@ pub fn run() {
     tauri::Builder::default()
         .manage(agent_bridge::AgentBridge::default())
         .manage(DictationModel::default())
+        .manage(reply_speech::ReplySpeech::default())
         .invoke_handler(tauri::generate_handler![
             agent_bridge::send_agent_message,
+            reply_speech::synthesize_reply,
             transcribe_dictation
         ])
         .run(tauri::generate_context!())

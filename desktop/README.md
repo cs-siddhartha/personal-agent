@@ -51,3 +51,14 @@ Launch the native desktop app and click the microphone next to Send. Allow mic
 access when prompted, speak in English, then click Stop. After 60 seconds,
 recording stops automatically. TinyASR runs locally and adds the transcript to
 your editable draft.
+
+## Spoken replies
+
+Download and extract the [Kokoro 1.0 model pack](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2).
+Place the extracted `kokoro-multi-lang-v1_0` folder inside the same `models/`
+directory used for dictation. The first desktop build downloads the Sherpa ONNX
+runtime. After setup, Kokoro generates speech locally using the English
+`af_heart` voice.
+
+Click **Listen** below an agent reply to play it. Click **Stop** to interrupt
+playback. Selecting another reply stops the previous one.
