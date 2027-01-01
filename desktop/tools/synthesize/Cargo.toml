@@ -1,0 +1,10 @@
+[package]
+name = "synthesize"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hound = "3.5.1"
+# Keep the bundled phonemizer for English words missing from the model lexicon.
+sherpa-onnx = "=1.13.8"

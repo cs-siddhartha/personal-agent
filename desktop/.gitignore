@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+/tools/transcribe/target/
+/tools/synthesize/target/
 
 # Editor directories and files
 .vscode/*
